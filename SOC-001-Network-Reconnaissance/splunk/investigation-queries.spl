@@ -1,0 +1,43 @@
+``` SOC-001 — Network Reconnaissance (SMB / TCP 445) ```
+``` Splunk searches used during the investigation. ```
+``` Field names below match the default WinEventLog:Security extraction ```
+``` (Source_Address, Destination_Port, ...). With the Splunk Add-on for ```
+``` Microsoft Windows they become src_ip, dest_ip, dest_port, etc. ```
+
+
+``` 1. Confirm the Universal Forwarder is sending data (last 24 hours) ```
+index=main
+| stats count by host, source, sourcetype
+| sort - count
+
+
+``` 2. Check that Sysmon events are being received ```
+index=main source="*Sysmon*" earliest=-15m
+| table _time host source sourcetype EventCode
+| sort - _time
+
+
+``` 3. Find blocked connections (Event 5157) on the target ```
+index=main host="DESKTOP-QA4NGFE" sourcetype="WinEventLog:Security" EventCode=5157
+| table _time ComputerName Process_ID Application_Name Direction Source_Address Source_Port Destination_Address Destination_Port Protocol
+| sort - _time
+
+
+``` 4. Isolate the scan from Kali against SMB ```
+index=main sourcetype="WinEventLog:Security" EventCode=5157
+    Source_Address="192.168.99.133" Destination_Port=445
+| table _time Source_Address Source_Port Destination_Address Destination_Port Protocol Direction
+| sort - _time
+
+
+``` 5. Fallback if field extraction fails: search the raw text ```
+index=main sourcetype="WinEventLog:Security" EventCode=5157 "192.168.99.133" "445"
+| sort - _time
+
+
+``` 6. Preview for SOC-002: sources hitting many ports in 5 minutes ```
+index=main sourcetype="WinEventLog:Security" EventCode=5157 Direction="Inbound"
+| bin _time span=5m
+| stats dc(Destination_Port) AS distinct_ports, count AS attempts, values(Destination_Port) AS ports by _time, Source_Address, Destination_Address
+| where distinct_ports >= 10
+| sort - distinct_ports
