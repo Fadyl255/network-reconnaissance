@@ -1,6 +1,6 @@
-# SOC Home Lab
+# Network Reconnaissance
 
-A hands-on Security Operations Center (SOC) lab built to practice log collection, detection and incident investigation with a SIEM. Each scenario reproduces a controlled attack technique, collects the resulting telemetry in Splunk, and documents the investigation as a professional incident report.
+Detection and investigation of network reconnaissance activity in a SOC home lab. Each scenario runs a controlled scan from Kali Linux against a monitored Windows endpoint, collects the resulting telemetry in Splunk, and documents the investigation as a professional incident report.
 
 ## Lab architecture
 
